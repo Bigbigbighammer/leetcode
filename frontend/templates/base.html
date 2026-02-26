@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LeetCode ACM 模式编辑器{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Monaco Editor -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        [x-cloak] { display: none !important; }
+
+        .difficulty-easy { color: #00b8a3; }
+        .difficulty-medium { color: #ffc01e; }
+        .difficulty-hard { color: #ff375f; }
+
+        .editor-container {
+            height: calc(100vh - 200px);
+            min-height: 400px;
+        }
+
+        .problem-content img {
+            max-width: 100%;
+        }
+
+        .status-accepted { color: #00b8a3; }
+        .status-wrong-answer { color: #ff375f; }
+        .status-runtime-error { color: #ff375f; }
+        .status-time-limit-exceeded { color: #ffc01e; }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen"
+      x-data="{ sidebarOpen: false, loading: false }">
+
+    <!-- 导航栏 -->
+    <nav class="bg-gray-800 border-b border-gray-700 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-2">
+                        <i class="fa-solid fa-code text-yellow-400 text-2xl"></i>
+                        <span class="font-bold text-xl">LeetCode ACM</span>
+                    </a>
+                </div>
+
+                <!-- 导航链接 -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="/" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-700 transition">
+                            <i class="fa-solid fa-list mr-2"></i>题目列表
+                        </a>
+                        <a href="/submissions" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-700 transition">
+                            <i class="fa-solid fa-history mr-2"></i>提交记录
+                        </a>
+                        <button onclick="syncProblemsUI()" class="px-3 py-2 rounded-md text-sm font-medium bg-green-600 hover:bg-green-700 transition">
+                            <i class="fa-solid fa-sync-alt mr-2"></i>同步题目
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 移动端菜单按钮 -->
+                <div class="md:hidden">
+                    <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-md hover:bg-gray-700">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 移动端菜单 -->
+        <div x-show="sidebarOpen" @click.away="sidebarOpen = false" x-transition class="md:hidden bg-gray-800 border-t border-gray-700">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="/" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-700">
+                    <i class="fa-solid fa-list mr-2"></i>题目列表
+                </a>
+                <a href="/submissions" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-700">
+                    <i class="fa-solid fa-history mr-2"></i>提交记录
+                </a>
+                <button onclick="syncProblemsUI()" class="w-full text-left px-3 py-2 rounded-md text-base font-medium bg-green-600 hover:bg-green-700">
+                    <i class="fa-solid fa-sync-alt mr-2"></i>同步题目
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 加载遮罩 -->
+    <div x-show="loading" x-cloak class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg p-6 flex items-center space-x-3">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-yellow-400"></i>
+            <span>加载中...</span>
+        </div>
+    </div>
+
+    <!-- 错误消息 -->
+    {% if error %}
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <div class="bg-red-900 border border-red-700 rounded-lg p-4">
+            <div class="flex items-center">
+                <i class="fa-solid fa-exclamation-circle text-red-400 mr-2"></i>
+                <span>{{ error }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 主要内容 -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 border-t border-gray-700 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-6">
+            <div class="text-center text-gray-400 text-sm">
+                <p>LeetCode ACM 模式在线编辑器 - 本地化练习平台</p>
+                <p class="mt-2">Powered by Flask, Monaco Editor & Python</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast 通知 -->
+    <div id="toast" class="fixed bottom-4 right-4 hidden z-50">
+        <div class="bg-gray-800 border border-gray-600 rounded-lg shadow-lg p-4 max-w-md">
+            <div id="toast-content"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/app.js"></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

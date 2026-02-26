@@ -1,0 +1,203 @@
+/**
+ * 全局样式
+ */
+
+:root {
+    --bg-primary: #1e1e1e;
+    --bg-secondary: #2d2d2d;
+    --bg-tertiary: #383838;
+    --text-primary: #ffffff;
+    --text-secondary: #b3b3b3;
+    --text-muted: #808080;
+    --accent-yellow: #ffc01e;
+    --accent-green: #00b8a3;
+    --accent-red: #ff375f;
+    --border-color: #383838;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Monaco Editor 样式覆盖 */
+.monaco-editor {
+    background-color: var(--bg-primary) !important;
+}
+
+.monaco-editor .margin {
+    background-color: var(--bg-primary) !important;
+}
+
+/* 按钮动画 */
+button {
+    transition: all 0.2s ease;
+}
+
+/* 链接样式 */
+a {
+    transition: color 0.2s ease;
+}
+
+/* 输入框样式 */
+input, select, textarea {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent-yellow) !important;
+    box-shadow: 0 0 0 2px rgba(255, 192, 30, 0.2);
+}
+
+/* 代码样式 */
+pre {
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* 隐藏 Alpine.js 加载时的闪烁 */
+[x-cloak] {
+    display: none !important;
+}
+
+/* 题目内容样式 */
+.problem-content h1,
+.problem-content h2,
+.problem-content h3,
+.problem-content h4,
+.problem-content h5,
+.problem-content h6 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.problem-content h1 { font-size: 1.5rem; }
+.problem-content h2 { font-size: 1.25rem; }
+.problem-content h3 { font-size: 1.125rem; }
+
+.problem-content p {
+    margin-bottom: 1rem;
+    line-height: 1.6;
+}
+
+.problem-content ul,
+.problem-content ol {
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.problem-content li {
+    margin-bottom: 0.5rem;
+}
+
+.problem-content code {
+    background-color: var(--bg-tertiary);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 0.875rem;
+}
+
+.problem-content pre {
+    background-color: var(--bg-secondary);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+}
+
+.problem-content pre code {
+    background-color: transparent;
+    padding: 0;
+}
+
+.problem-content blockquote {
+    border-left: 4px solid var(--accent-yellow);
+    padding-left: 1rem;
+    margin: 1rem 0;
+    color: var(--text-secondary);
+}
+
+.problem-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .split-view {
+        grid-template-columns: 1fr !important;
+    }
+
+    .problem-panel {
+        max-height: 400px;
+    }
+}
+
+/* 加载动画 */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.fa-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* Toast 动画 */
+#toast {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#toast.hidden {
+    opacity: 0;
+    transform: translateY(20px);
+}
+
+/* 表格样式 */
+table {
+    border-collapse: collapse;
+}
+
+tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+/* 卡片样式 */
+.test-case-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.test-case-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}

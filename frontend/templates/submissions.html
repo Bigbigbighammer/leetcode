@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}提交记录 - LeetCode ACM 编辑器{% endblock %}
+
+{% block content %}
+<div x-data="submissionList({{ problem_id or 'null' }}, {{ page or 1 }})" x-init="loadSubmissions()">
+    <h1 class="text-2xl font-bold mb-6">
+        <i class="fa-solid fa-history mr-2 text-yellow-400"></i>
+        提交记录
+    </h1>
+
+    <!-- 筛选 -->
+    <div class="mb-6">
+        <div class="flex items-center space-x-4">
+            <span class="text-gray-300">题目:</span>
+            <a href="/submissions" class="px-3 py-1 rounded transition"
+               :class="!problemId ? 'bg-yellow-400 text-gray-900' : 'bg-gray-700 hover:bg-gray-600'">
+                全部
+            </a>
+        </div>
+    </div>
+
+    <!-- 加载中 -->
+    <div x-show="loading" x-cloak class="text-center py-12">
+        <i class="fa-solid fa-spinner fa-spin text-4xl text-yellow-400 mb-4"></i>
+        <p class="text-gray-400">加载提交记录中...</p>
+    </div>
+
+    <!-- 提交记录列表 -->
+    <div x-show="!loading" x-cloak>
+        <div class="bg-gray-800 rounded-lg overflow-hidden">
+            <div class="px-4 py-3 bg-gray-700 border-b border-gray-600">
+                <span class="text-gray-300">共 <span x-text="total" class="font-bold text-yellow-400"></span> 条提交记录</span>
+            </div>
+
+            <!-- 表格 -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-700">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">ID</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">题目</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">语言</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">状态</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">耗时</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">提交时间</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-700">
+                        <template x-for="submission in submissions" :key="submission.id">
+                            <tr class="hover:bg-gray-700 transition">
+                                <td class="px-4 py-3 text-sm text-gray-300" x-text="submission.id"></td>
+                                <td class="px-4 py-3">
+                                    <a :href="`/problem/${submission.problem_id}`"
+                                       class="text-blue-400 hover:text-blue-300 transition"
+                                       x-text="submission.problem_title || `#${submission.problem_id}`"></a>
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-300" x-text="getLanguageName(submission.language)"></td>
+                                <td class="px-4 py-3">
+                                    <span :class="{
+                                        'status-accepted': submission.status === 'Accepted',
+                                        'status-wrong-answer': submission.status === 'Wrong Answer',
+                                        'status-runtime-error': submission.status === 'Runtime Error',
+                                        'status-time-limit-exceeded': submission.status === 'Time Limit Exceeded'
+                                    }" x-text="submission.status"></span>
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-300">
+                                    <span x-show="submission.runtime" x-text="submission.runtime + ' ms'"></span>
+                                    <span x-show="!submission.runtime">-</span>
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-400" x-text="formatTime(submission.created_at)"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 空状态 -->
+            <div x-show="submissions.length === 0" x-cloak class="py-12 text-center">
+                <i class="fa-solid fa-inbox text-4xl text-gray-600 mb-4"></i>
+                <p class="text-gray-400">暂无提交记录</p>
+            </div>
+        </div>
+
+        <!-- 分页 -->
+        <div x-show="totalPages > 1" x-cloak class="mt-6 flex justify-center items-center space-x-2">
+            <button @click="loadSubmissions(page - 1)"
+                    :disabled="page === 1"
+                    :class="page === 1 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-700'"
+                    class="px-3 py-2 bg-gray-800 rounded-lg transition">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <template x-for="p in getPageNumbers()" :key="p">
+                <button @click="loadSubmissions(p)"
+                        :class="p === page ? 'bg-yellow-400 text-gray-900' : 'bg-gray-800 hover:bg-gray-700'"
+                        class="px-4 py-2 rounded-lg transition"
+                        x-text="p"></button>
+            </template>
+
+            <button @click="loadSubmissions(page + 1)"
+                    :disabled="page === totalPages"
+                    :class="page === totalPages ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-700'"
+                    class="px-3 py-2 bg-gray-800 rounded-lg transition">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/submissions.js"></script>
+{% endblock %}

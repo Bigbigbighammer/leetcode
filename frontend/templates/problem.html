@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}{{ problem.title }} - LeetCode ACM 编辑器{% endblock %}
+
+{% block head %}
+<style>
+    .split-view {
+        display: grid;
+        grid-template-columns: 400px 1fr;
+        gap: 4px;
+        height: calc(100vh - 200px);
+    }
+
+    @media (max-width: 1024px) {
+        .split-view {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+    }
+
+    .problem-panel {
+        background: #1e1e1e;
+        overflow-y: auto;
+        padding: 16px;
+    }
+
+    .editor-panel {
+        background: #1e1e1e;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    #monaco-editor {
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+
+    .output-panel {
+        background: #1e1e1e;
+        border-top: 1px solid #333;
+        max-height: 35vh;
+        overflow-y: auto;
+        padding: 12px;
+        flex-shrink: 0;
+    }
+
+    .test-case-passed {
+        color: #00b8a3;
+    }
+
+    .test-case-failed {
+        color: #ff375f;
+    }
+
+    .test-case-card {
+        background: #2d2d2d;
+        border-radius: 6px;
+        padding: 12px;
+        margin-bottom: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div x-data="problemEditor({{ problem.id }}, '{{ problem.title }}', '{{ problem.difficulty }}')"
+     x-init="initEditor()">
+
+    <!-- 题目标题栏 -->
+    <div class="bg-gray-800 rounded-t-lg px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center">
+            <a href="/" class="text-gray-400 hover:text-white mr-4 transition">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <h1 class="text-xl font-bold">
+                <span class="text-yellow-400">#{{ problem.id }}</span>
+                <span x-text="problemTitle"></span>
+            </h1>
+        </div>
+        <div class="flex items-center space-x-2">
+            <span class="difficulty-easy" x-show="problemDifficulty === 'Easy'">简单</span>
+            <span class="difficulty-medium" x-show="problemDifficulty === 'Medium'">中等</span>
+            <span class="difficulty-hard" x-show="problemDifficulty === 'Hard'">困难</span>
+        </div>
+    </div>
+
+    <!-- 分割视图 -->
+    <div class="split-view bg-gray-700 rounded-b-lg overflow-hidden">
+        <!-- 左侧：题目信息面板 -->
+        <div class="problem-panel">
+            <div id="problem-content" class="problem-content text-gray-200">
+                <div class="flex items-center space-x-2 mb-4">
+                    <i class="fa-solid fa-spinner fa-spin text-yellow-400"></i>
+                    <span>加载题目详情中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：编辑器面板 -->
+        <div class="editor-panel">
+            <!-- 编辑器工具栏 -->
+            <div class="bg-gray-800 px-4 py-2 flex items-center justify-between border-b border-gray-600">
+                <div class="flex items-center space-x-4">
+                    <!-- 语言选择 -->
+                    <select x-model="language" @change="changeLanguage()" class="bg-gray-700 text-white rounded px-3 py-1 text-sm focus:outline-none focus:border-yellow-400">
+                        {% for lang in languages %}
+                        <option value="{{ lang.id }}">{{ lang.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <!-- 运行按钮 -->
+                    <button @click="runCode()"
+                            :disabled="running || submitting"
+                            class="flex items-center space-x-2 px-4 py-1.5 bg-gray-600 hover:bg-gray-500 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-play"></i>
+                        <span>运行</span>
+                    </button>
+
+                    <!-- 提交按钮 -->
+                    <button @click="submitCode()"
+                            :disabled="running || submitting"
+                            class="flex items-center space-x-2 px-4 py-1.5 bg-green-600 hover:bg-green-700 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span x-text="submitting ? '提交中...' : '提交'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Monaco Editor -->
+            <div id="monaco-editor" class="flex-1"></div>
+
+            <!-- 输出面板 -->
+            <div class="output-panel" id="output-panel">
+                <div class="flex items-center space-x-2 mb-2 pb-2 border-b border-gray-600">
+                    <span class="font-medium">
+                        <i class="fa-solid fa-terminal mr-2"></i>
+                        <span x-text="outputTitle"></span>
+                    </span>
+                    <button @click="clearOutput()" class="ml-auto text-gray-400 hover:text-white text-sm">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+
+                <div x-show="outputType === 'run'" x-cloak class="space-y-2">
+                    <div x-show="output.success" class="text-green-400">
+                        <pre class="whitespace-pre-wrap text-sm" x-text="output.content"></pre>
+                    </div>
+                    <div x-show="!output.success && output.error" class="text-red-400">
+                        <pre class="whitespace-pre-wrap text-sm" x-text="output.error"></pre>
+                    </div>
+                    <div x-show="output.runtime" class="text-gray-400 text-sm mt-2">
+                        <i class="fa-solid fa-clock mr-1"></i>
+                        <span x-text="output.runtime"></span> ms
+                    </div>
+                </div>
+
+                <div x-show="outputType === 'submit'" x-cloak>
+                    <!-- 提交状态 -->
+                    <div x-show="submitResult.status" class="mb-4">
+                        <div :class="{
+                            'bg-green-900 border-green-600': submitResult.status === 'Accepted',
+                            'bg-red-900 border-red-600': submitResult.status !== 'Accepted'
+                        }" class="border rounded-lg p-3">
+                            <div class="flex items-center space-x-2">
+                                <i :class="{
+                                    'fa-check-circle text-green-400': submitResult.status === 'Accepted',
+                                    'fa-times-circle text-red-400': submitResult.status !== 'Accepted'
+                                }" class="fa-solid text-xl"></i>
+                                <span class="font-bold text-lg" x-text="submitResult.status"></span>
+                            </div>
+                            <div x-show="submitResult.runtime" class="mt-2 text-gray-300 text-sm">
+                                <i class="fa-solid fa-clock mr-1"></i>
+                                <span x-text="submitResult.runtime"></span> ms
+                            </div>
+                            <div x-show="submitResult.error_message" class="mt-2 text-red-300 text-sm">
+                                <span x-text="submitResult.error_message"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 测试用例详情 -->
+                    <div x-show="submitResult.test_cases && submitResult.test_cases.length > 0">
+                        <div class="text-sm font-medium mb-2">
+                            测试用例详情 (<span x-text="submitResult.passed"></span> / <span x-text="submitResult.total"></span>)
+                        </div>
+                        <template x-for="(tc, index) in submitResult.test_cases" :key="index">
+                            <div class="test-case-card">
+                                <div class="flex items-center space-x-2 mb-2">
+                                    <span class="text-sm font-medium">
+                                        用例 <span x-text="index + 1"></span>
+                                    </span>
+                                    <span :class="{
+                                        'test-case-passed': tc.status === 'Accepted',
+                                        'test-case-failed': tc.status !== 'Accepted'
+                                    }" x-text="tc.status"></span>
+                                    <span x-show="tc.runtime" class="text-gray-400 text-sm ml-auto">
+                                        <span x-text="tc.runtime"></span> ms
+                                    </span>
+                                </div>
+                                <div class="text-xs space-y-1">
+                                    <div>
+                                        <span class="text-gray-400">输入:</span>
+                                        <pre class="mt-1 bg-gray-800 rounded px-2 py-1 overflow-x-auto" x-text="tc.input"></pre>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-400">期望输出:</span>
+                                        <pre class="mt-1 bg-gray-800 rounded px-2 py-1 overflow-x-auto" x-text="tc.expected_output"></pre>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-400">实际输出:</span>
+                                        <pre class="mt-1 bg-gray-800 rounded px-2 py-1 overflow-x-auto" :class="tc.status === 'Accepted' ? 'text-green-400' : 'text-red-400'" x-text="tc.actual_output"></pre>
+                                    </div>
+                                    <div x-show="tc.error" class="text-red-400">
+                                        <span class="text-gray-400">错误:</span>
+                                        <pre class="mt-1 bg-gray-800 rounded px-2 py-1 overflow-x-auto" x-text="tc.error"></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- 空状态 -->
+                <div x-show="outputType === 'empty'" class="text-gray-500 text-sm">
+                    <i class="fa-solid fa-terminal mr-2"></i>
+                    点击"运行"或"提交"查看结果
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/editor.js"></script>
+{% endblock %}

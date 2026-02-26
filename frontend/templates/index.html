@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}题目列表 - LeetCode ACM 编辑器{% endblock %}
+
+{% block content %}
+<div x-data="problemList()" x-init="$nextTick(() => loadProblems())">
+    <!-- 标题和筛选 -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold mb-4">
+            <i class="fa-solid fa-list-ul mr-2 text-yellow-400"></i>
+            题目列表
+        </h1>
+
+        <div class="flex flex-col md:flex-row gap-4">
+            <!-- 搜索框 -->
+            <div class="flex-1">
+                <div class="relative">
+                    <input type="text"
+                           x-model="search"
+                           @keyup.enter="loadProblems()"
+                           placeholder="搜索题目..."
+                           class="w-full bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 pl-10 focus:outline-none focus:border-yellow-400">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+
+            <!-- 难度筛选 -->
+            <div class="flex gap-2">
+                <button @click="setDifficulty('')"
+                        :class="difficulty === '' ? 'bg-yellow-400 text-gray-900' : 'bg-gray-700 hover:bg-gray-600'"
+                        class="px-4 py-2 rounded-lg transition">
+                    全部
+                </button>
+                <button @click="setDifficulty('Easy')"
+                        :class="difficulty === 'Easy' ? 'bg-green-600' : 'bg-gray-700 hover:bg-gray-600'"
+                        class="px-4 py-2 rounded-lg transition">
+                    简单
+                </button>
+                <button @click="setDifficulty('Medium')"
+                        :class="difficulty === 'Medium' ? 'bg-yellow-600' : 'bg-gray-700 hover:bg-gray-600'"
+                        class="px-4 py-2 rounded-lg transition">
+                    中等
+                </button>
+                <button @click="setDifficulty('Hard')"
+                        :class="difficulty === 'Hard' ? 'bg-red-600' : 'bg-gray-700 hover:bg-gray-600'"
+                        class="px-4 py-2 rounded-lg transition">
+                    困难
+                </button>
+            </div>
+
+            <!-- 刷新按钮 -->
+            <button @click="loadProblems()"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+                <i class="fa-solid fa-sync-alt"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 加载中 -->
+    <div x-show="loading" x-cloak class="text-center py-12">
+        <i class="fa-solid fa-spinner fa-spin text-4xl text-yellow-400 mb-4"></i>
+        <p class="text-gray-400">加载题目中...</p>
+    </div>
+
+    <!-- 题目列表 -->
+    <div x-show="!loading" x-cloak class="bg-gray-800 rounded-lg overflow-hidden">
+        <!-- 统计信息 -->
+        <div class="px-4 py-3 bg-gray-700 border-b border-gray-600">
+            <span class="text-gray-300">共 <span x-text="total" class="font-bold text-yellow-400"></span> 道题目</span>
+        </div>
+
+        <!-- 表格 -->
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-700">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-300 w-20">ID</th>
+                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-300">题目</th>
+                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-300 w-28">难度</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700">
+                    <template x-for="problem in problems" :key="problem.id">
+                        <tr class="hover:bg-gray-700 transition cursor-pointer"
+                            @click="goToProblem(problem.id)">
+                            <td class="px-4 py-3 text-sm text-gray-300" x-text="problem.id"></td>
+                            <td class="px-4 py-3">
+                                <a :href="`/problem/${problem.id}`"
+                                   class="text-blue-400 hover:text-blue-300 transition"
+                                   @click.stop>
+                                    <span x-text="problem.title"></span>
+                                </a>
+                            </td>
+                            <td class="px-4 py-3 text-sm">
+                                <span class="difficulty-easy" x-show="problem.difficulty === 'Easy'">简单</span>
+                                <span class="difficulty-medium" x-show="problem.difficulty === 'Medium'">中等</span>
+                                <span class="difficulty-hard" x-show="problem.difficulty === 'Hard'">困难</span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 空状态 -->
+        <div x-show="problems.length === 0" x-cloak class="py-12 text-center">
+            <i class="fa-solid fa-inbox text-4xl text-gray-600 mb-4"></i>
+            <p class="text-gray-400">暂无题目数据，请点击右上角同步按钮获取题目</p>
+        </div>
+    </div>
+
+    <!-- 分页 -->
+    <div x-show="totalPages > 1" x-cloak class="mt-6 flex justify-center items-center space-x-2">
+        <button @click="loadProblems(page - 1)"
+                :disabled="page === 1"
+                :class="page === 1 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-700'"
+                class="px-3 py-2 bg-gray-800 rounded-lg transition">
+            <i class="fa-solid fa-chevron-left"></i>
+        </button>
+
+        <template x-for="p in getPageNumbers()" :key="p">
+            <button @click="loadProblems(p)"
+                    :class="p === page ? 'bg-yellow-400 text-gray-900' : 'bg-gray-800 hover:bg-gray-700'"
+                    class="px-4 py-2 rounded-lg transition"
+                    x-text="p"></button>
+        </template>
+
+        <button @click="loadProblems(page + 1)"
+                :disabled="page === totalPages"
+                :class="page === totalPages ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-700'"
+                class="px-3 py-2 bg-gray-800 rounded-lg transition">
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/list.js"></script>
+{% endblock %}
